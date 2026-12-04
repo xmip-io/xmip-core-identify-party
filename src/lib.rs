@@ -7,7 +7,7 @@
 //! clause 4), and a Location that belongs to a single Party — their drop
 //! folder, their mailbox, their leased line — can simply name that Party. This
 //! identifier is built from that name and presents it for every Stream that
-//! arrives on the Location, under [`xcore::mechanism::party`]. The value is
+//! arrives on the Location, under [`mechanism`]. The value is
 //! the name the Party carries under the `party` mechanism in the registry, or
 //! the Party's id in its canonical form, so the second gate's registry lookup
 //! resolves the claim to the Party the operator meant and to no other.
@@ -25,6 +25,20 @@
 
 use identify::{IdentifyError, Presented, StreamArrival, TransportIdentifier};
 use xcore::{Mechanism, PartyId};
+
+/// The mechanism this module implements, declared here.
+///
+/// The Party the Location's configuration names. Inferred, never passed.
+#[must_use]
+pub fn mechanism() -> Mechanism {
+    Mechanism::declare(
+        env!("CARGO_PKG_NAME"),
+        "party",
+        xcore::IdentityClass::SharedSecret,
+        xcore::Layer::Transport,
+        xcore::Assurance::Identifies,
+    )
+}
 
 /// The evidence name the arrival's source URI rides under.
 pub const LOCATION: &str = "party.location";
@@ -75,7 +89,7 @@ impl ConfiguredParty {
 
 impl TransportIdentifier for ConfiguredParty {
     fn mechanism(&self) -> Mechanism {
-        xcore::mechanism::party()
+        crate::mechanism()
     }
 
     fn identify(&self, arrival: &StreamArrival<'_>) -> Result<Option<Presented>, IdentifyError> {
