@@ -89,7 +89,7 @@ impl ConfiguredParty {
 
 impl TransportIdentifier for ConfiguredParty {
     fn mechanism(&self) -> Mechanism {
-        crate::mechanism()
+        mechanism()
     }
 
     fn identify(&self, arrival: &StreamArrival<'_>) -> Result<Option<Presented>, IdentifyError> {
@@ -111,10 +111,10 @@ mod tests {
         let arrival = StreamArrival::new(Arriving::Detected, "file:///in/party-x", &[]);
 
         let claim = ConfiguredParty::named("party-x")
-            .expect("a Party")
+            .expect("the configuration should name a Party")
             .identify(&arrival)
-            .expect("read")
-            .expect("a claim");
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert_eq!(claim.mechanism.name(), "party");
         assert_eq!(claim.value, "party-x");
@@ -132,8 +132,8 @@ mod tests {
 
         let claim = ConfiguredParty::identified(PartyId::new(0x2a))
             .identify(&arrival)
-            .expect("read")
-            .expect("a claim");
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert_eq!(claim.value, "00000000-0000-0000-0000-00000000002a");
         assert_eq!(claim.established, Established::Inferred);
@@ -142,12 +142,16 @@ mod tests {
     #[test]
     fn the_party_is_inferred_however_the_stream_arrived_and_whatever_the_sender_says() {
         let facts = [("party".to_string(), "mallory".to_string())];
-        let party = ConfiguredParty::named("party-x").expect("a Party");
+        let party =
+            ConfiguredParty::named("party-x").expect("the configuration should name a Party");
 
         for arriving in [Arriving::Pushed, Arriving::Detected, Arriving::Scheduled] {
             let arrival = StreamArrival::new(arriving, "https://xmip/in", &facts);
 
-            let claim = party.identify(&arrival).expect("read").expect("a claim");
+            let claim = party
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .expect("the arrival should carry a claim");
 
             assert_eq!(claim.value, "party-x");
             assert_eq!(claim.established, Established::Inferred);
@@ -156,7 +160,8 @@ mod tests {
 
     #[test]
     fn a_configuration_naming_no_party_is_refused_when_the_identifier_is_built() {
-        let failure = ConfiguredParty::named("").expect_err("no Party");
+        let failure = ConfiguredParty::named("")
+            .expect_err("a configuration naming no Party should be refused");
 
         assert_eq!(
             failure.to_string(),
@@ -167,9 +172,13 @@ mod tests {
     #[test]
     fn naming_a_party_proves_nothing_and_attaches_no_proof() {
         let arrival = StreamArrival::new(Arriving::Detected, "file:///in/x", &[]);
-        let party = ConfiguredParty::named(" party-x ").expect("a Party");
+        let party =
+            ConfiguredParty::named(" party-x ").expect("the configuration should name a Party");
 
-        let claim = party.identify(&arrival).expect("read").expect("a claim");
+        let claim = party
+            .identify(&arrival)
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert_eq!(party.party(), "party-x");
         assert!(!claim.mechanism.authenticates());
